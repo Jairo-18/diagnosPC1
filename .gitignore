@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+
+# Build
+dist/
+
+# Caché de herramientas
+.lean-ctx/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Variables de entorno
+.env
+.env.*
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

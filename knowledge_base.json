@@ -1,0 +1,836 @@
+{
+  "meta": {
+    "nombre": "DiagnosPC",
+    "dominio": "Diagnóstico de fallas en computadores",
+    "version": "1.0.0",
+    "experto": "Técnico de mantenimiento de computadores",
+    "descripcion": "Base de conocimiento declarativa. Las reglas usan encadenamiento hacia adelante con factores de certeza (CF) al estilo MYCIN. Los hechos intermedios (atributo 'sintoma') permiten encadenar reglas: una regla deduce un síntoma y otra lo consume."
+  },
+
+  "preguntas": [
+    {
+      "id": "arranque",
+      "triage": true,
+      "costo": 1,
+      "texto": "¿Qué hace el equipo al presionar el botón de encendido?",
+      "categoria": "1. Arranque",
+      "tipo": "unica",
+      "obligatoria": true,
+      "opciones": [
+        { "valor": "no_enciende", "etiqueta": "No enciende: sin luces, sin ventiladores, sin ruido" },
+        { "valor": "enciende_sin_video", "etiqueta": "Enciende (luces y ventiladores) pero la pantalla no muestra nada" },
+        { "valor": "enciende_y_apaga", "etiqueta": "Enciende y se apaga solo a los pocos segundos o minutos" },
+        { "valor": "reinicia_bucle", "etiqueta": "Enciende pero se reinicia una y otra vez en bucle" },
+        { "valor": "arranca_normal", "etiqueta": "Arranca normalmente hasta el sistema operativo" }
+      ]
+    },
+    {
+      "id": "senal_pantalla",
+      "aplica_si": [{"atributo": "arranque", "operador": "no_es", "valor": "no_enciende"}],
+      "triage": true,
+      "costo": 1,
+      "texto": "¿Cómo se ve la imagen en el monitor?",
+      "categoria": "2. Video",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "sin_senal", "etiqueta": "Sin señal / el monitor entra en modo ahorro" },
+        { "valor": "imagen_distorsionada", "etiqueta": "Imagen distorsionada, con artefactos o colores raros" },
+        { "valor": "lineas_colores", "etiqueta": "Líneas o franjas de colores atravesando la pantalla" },
+        { "valor": "parpadeo", "etiqueta": "La imagen parpadea o se corta de forma intermitente" },
+        { "valor": "imagen_normal", "etiqueta": "Imagen normal, sin problemas" },
+        { "valor": "no_se", "etiqueta": "No sé / no lo verifiqué" }
+      ]
+    },
+    {
+      "id": "beeps",
+      "aplica_si": [{"atributo": "arranque", "operador": "no_es", "valor": "no_enciende"}],
+      "triage": false,
+      "costo": 2,
+      "texto": "¿Qué pitidos (beeps) emite el equipo al encender?",
+      "categoria": "2. Video",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "sin_beeps", "etiqueta": "Ningún pitido" },
+        { "valor": "un_beep_corto", "etiqueta": "Un pitido corto (POST correcto)" },
+        { "valor": "beeps_cortos_repetidos", "etiqueta": "Varios pitidos cortos repetidos" },
+        { "valor": "un_largo_dos_cortos", "etiqueta": "Un pitido largo y dos cortos" },
+        { "valor": "beeps_continuos", "etiqueta": "Pitido continuo y sostenido" },
+        { "valor": "no_se", "etiqueta": "No sé / el equipo no tiene bocina interna" }
+      ]
+    },
+    {
+      "id": "ventiladores",
+      "triage": true,
+      "costo": 1,
+      "texto": "¿Cómo se comportan los ventiladores?",
+      "categoria": "3. Energía y refrigeración",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "no_giran", "etiqueta": "Ninguno gira" },
+        { "valor": "giran_normal", "etiqueta": "Giran de forma normal y silenciosa" },
+        { "valor": "giran_alta_velocidad", "etiqueta": "Giran al máximo todo el tiempo, muy ruidosos" },
+        { "valor": "uno_no_gira", "etiqueta": "Uno de ellos no gira o gira con dificultad" },
+        { "valor": "no_se", "etiqueta": "No sé / no lo verifiqué" }
+      ]
+    },
+    {
+      "id": "led_placa",
+      "aplica_si": [{"atributo": "arranque", "operador": "no_es", "valor": "arranca_normal"}],
+      "triage": false,
+      "costo": 3,
+      "texto": "¿Hay LED de energía encendido en la placa madre o en el gabinete?",
+      "categoria": "3. Energía y refrigeración",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "apagado", "etiqueta": "Apagado: ninguna luz" },
+        { "valor": "encendido", "etiqueta": "Encendido y fijo" },
+        { "valor": "parpadeando", "etiqueta": "Parpadeando" },
+        { "valor": "no_se", "etiqueta": "No sé / no lo verifiqué" }
+      ]
+    },
+    {
+      "id": "temperatura",
+      "aplica_si": [{"atributo": "arranque", "operador": "no_es", "valor": "no_enciende"}],
+      "triage": false,
+      "costo": 2,
+      "texto": "¿Cómo está la temperatura del equipo al tacto o según el software?",
+      "categoria": "3. Energía y refrigeración",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "normal", "etiqueta": "Normal, tibio" },
+        { "valor": "muy_caliente", "etiqueta": "Muy caliente, quema al tacto o supera los 85 °C" },
+        { "valor": "no_se", "etiqueta": "No sé / no lo verifiqué" }
+      ]
+    },
+    {
+      "id": "ruidos",
+      "triage": false,
+      "costo": 2,
+      "texto": "¿Qué ruidos anormales escucha? (puede marcar varios)",
+      "categoria": "3. Energía y refrigeración",
+      "tipo": "multiple",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "ninguno", "etiqueta": "Ninguno", "exclusiva": true },
+        { "valor": "clic_repetitivo", "etiqueta": "Clics metálicos repetitivos" },
+        { "valor": "chirrido", "etiqueta": "Chirrido o zumbido de un ventilador" },
+        { "valor": "zumbido_fuente", "etiqueta": "Zumbido eléctrico proveniente de la fuente" },
+        { "valor": "raspado", "etiqueta": "Raspado o rozamiento constante" }
+      ]
+    },
+    {
+      "id": "sintomas_so",
+      "aplica_si": [{"atributo": "arranque", "operador": "en", "valor": ["enciende_y_apaga", "reinicia_bucle", "arranca_normal"]}],
+      "triage": false,
+      "costo": 1,
+      "texto": "¿Qué comportamiento presenta el sistema operativo? (puede marcar varios)",
+      "categoria": "4. Sistema operativo",
+      "tipo": "multiple",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "no_aplica", "etiqueta": "No aplica: el equipo nunca llega al sistema operativo", "exclusiva": true },
+        { "valor": "error_boot_device", "etiqueta": "Mensaje de disco de arranque no encontrado (boot device not found)" },
+        { "valor": "pantalla_azul", "etiqueta": "Pantalla azul / kernel panic" },
+        { "valor": "congelamientos", "etiqueta": "Se congela o se traba durante el uso" },
+        { "valor": "lentitud_extrema", "etiqueta": "Lentitud extrema en operaciones básicas" },
+        { "valor": "apagones_aleatorios", "etiqueta": "Se apaga solo sin previo aviso" },
+        { "valor": "archivos_corruptos", "etiqueta": "Archivos corruptos o que no se pueden abrir" }
+      ]
+    },
+    {
+      "id": "hora_bios",
+      "triage": false,
+      "costo": 2,
+      "texto": "¿La fecha y hora del sistema se mantienen correctas tras apagar el equipo?",
+      "categoria": "4. Sistema operativo",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "correcta", "etiqueta": "Sí, se mantienen correctas" },
+        { "valor": "se_reinicia", "etiqueta": "No, se reinician o quedan desfasadas" },
+        { "valor": "no_se", "etiqueta": "No sé / no lo verifiqué" }
+      ]
+    },
+    {
+      "id": "cambio_reciente",
+      "triage": false,
+      "costo": 1,
+      "texto": "¿Qué ocurrió justo antes de que apareciera la falla? (puede marcar varios)",
+      "categoria": "5. Antecedentes",
+      "tipo": "multiple",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "ninguno", "etiqueta": "Nada en particular", "exclusiva": true },
+        { "valor": "hardware_nuevo", "etiqueta": "Se instaló hardware nuevo" },
+        { "valor": "software_nuevo", "etiqueta": "Se instaló software nuevo o de origen dudoso" },
+        { "valor": "actualizacion_so", "etiqueta": "Se actualizó el sistema operativo o los controladores" },
+        { "valor": "movimiento_golpe", "etiqueta": "El equipo fue movido, transportado o golpeado" },
+        { "valor": "limpieza_interna", "etiqueta": "Se hizo limpieza interna o se desarmó" },
+        { "valor": "corte_energia", "etiqueta": "Hubo un corte de energía o una descarga eléctrica" }
+      ]
+    },
+    {
+      "id": "red",
+      "aplica_si": [{"atributo": "arranque", "operador": "es", "valor": "arranca_normal"}],
+      "triage": false,
+      "costo": 1,
+      "texto": "¿Cómo está la conectividad de red?",
+      "categoria": "6. Red",
+      "tipo": "unica",
+      "obligatoria": false,
+      "opciones": [
+        { "valor": "normal", "etiqueta": "Normal" },
+        { "valor": "sin_conexion", "etiqueta": "Sin conexión: no detecta redes ni cable" },
+        { "valor": "intermitente", "etiqueta": "Se conecta y se desconecta de forma intermitente" },
+        { "valor": "no_aplica", "etiqueta": "No aplica / no lo verifiqué" }
+      ]
+    }
+  ],
+
+  "hechos_derivados": {
+    "sin_alimentacion": "No llega alimentación eléctrica a la placa",
+    "falla_post": "El equipo no completa el POST (autodiagnóstico de arranque)",
+    "falla_memoria": "Indicios de falla en la memoria RAM",
+    "falla_video": "Indicios de falla en el subsistema de video",
+    "sobrecalentamiento": "El equipo está sobrecalentándose",
+    "inestabilidad_energia": "Suministro eléctrico interno inestable",
+    "falla_almacenamiento": "Indicios de falla en la unidad de almacenamiento",
+    "falla_software": "Indicios de falla de software o del sistema operativo"
+  },
+
+  "diagnosticos": {
+    "fuente_poder": {
+      "nombre": "Fuente de poder dañada o insuficiente",
+      "severidad": "alta",
+      "descripcion": "La fuente no entrega los voltajes estables que el equipo necesita.",
+      "acciones": [
+        "Probar con una fuente de poder de reemplazo conocida y funcional",
+        "Medir los rieles de 12 V, 5 V y 3.3 V con un multímetro o probador de fuentes",
+        "Verificar que la potencia declarada sea suficiente para el hardware instalado"
+      ]
+    },
+    "cable_energia": {
+      "nombre": "Cable de alimentación o toma de corriente sin energía",
+      "severidad": "baja",
+      "descripcion": "El problema puede estar fuera del equipo: cable, regleta o toma.",
+      "acciones": [
+        "Probar el equipo en otra toma de corriente directa",
+        "Reemplazar el cable de poder por uno conocido",
+        "Verificar el interruptor trasero de la fuente y el selector de voltaje (110/220 V)"
+      ]
+    },
+    "ram_mal_asentada": {
+      "nombre": "Memoria RAM mal asentada o con contactos sucios",
+      "severidad": "baja",
+      "descripcion": "Los módulos no hacen buen contacto con el zócalo.",
+      "acciones": [
+        "Retirar los módulos y limpiar los contactos con borrador blanco o alcohol isopropílico",
+        "Reinsertar hasta escuchar el clic de ambas pestañas",
+        "Probar arrancando con un solo módulo a la vez y rotando zócalos"
+      ]
+    },
+    "ram_defectuosa": {
+      "nombre": "Memoria RAM defectuosa",
+      "severidad": "media",
+      "descripcion": "Uno o más módulos presentan celdas dañadas.",
+      "acciones": [
+        "Ejecutar MemTest86 durante al menos 4 pasadas completas",
+        "Identificar el módulo defectuoso probando de a uno",
+        "Reemplazar el módulo que reporte errores"
+      ]
+    },
+    "tarjeta_video": {
+      "nombre": "Tarjeta de video o GPU con falla",
+      "severidad": "alta",
+      "descripcion": "El subsistema gráfico no está entregando señal correcta.",
+      "acciones": [
+        "Reasentar la tarjeta en el zócalo PCIe y limpiar sus contactos",
+        "Probar la salida de video integrada de la placa madre",
+        "Probar la tarjeta en otro equipo para confirmar el daño"
+      ]
+    },
+    "cable_monitor": {
+      "nombre": "Cable de video o monitor con falla",
+      "severidad": "baja",
+      "descripcion": "El problema puede estar en el cable, el conector o el propio monitor.",
+      "acciones": [
+        "Reemplazar el cable HDMI/DisplayPort/VGA por uno conocido",
+        "Probar con otro monitor",
+        "Verificar que el monitor esté en la entrada de video correcta"
+      ]
+    },
+    "disipacion_polvo": {
+      "nombre": "Sobrecalentamiento por disipación deficiente",
+      "severidad": "alta",
+      "descripcion": "Polvo acumulado o pasta térmica degradada impiden evacuar el calor.",
+      "acciones": [
+        "Limpiar disipadores, ventiladores y filtros con aire comprimido",
+        "Cambiar la pasta térmica del procesador",
+        "Verificar el flujo de aire del gabinete y la orientación de los ventiladores"
+      ]
+    },
+    "ventilador_danado": {
+      "nombre": "Ventilador dañado o trabado",
+      "severidad": "media",
+      "descripcion": "Un ventilador perdió su rodamiento o está obstruido.",
+      "acciones": [
+        "Identificar el ventilador ruidoso deteniéndolo brevemente con el equipo apagado",
+        "Limpiar y lubricar el rodamiento, o reemplazar el ventilador",
+        "Verificar en la BIOS que las RPM se reporten correctamente"
+      ]
+    },
+    "disco_mecanico": {
+      "nombre": "Disco duro con falla mecánica",
+      "severidad": "critica",
+      "descripcion": "El cabezal o el motor del disco están fallando. Hay riesgo inminente de pérdida de datos.",
+      "acciones": [
+        "Detener el uso del disco de inmediato para no agravar el daño",
+        "Realizar respaldo o clonado prioritario de los datos críticos",
+        "Reemplazar la unidad; considerar migrar a SSD"
+      ]
+    },
+    "disco_sectores": {
+      "nombre": "Unidad de almacenamiento con sectores defectuosos",
+      "severidad": "alta",
+      "descripcion": "La unidad presenta degradación lógica o física de sectores.",
+      "acciones": [
+        "Revisar los atributos SMART con CrystalDiskInfo o smartctl",
+        "Ejecutar CHKDSK /f /r o fsck según el sistema operativo",
+        "Respaldar los datos y programar el reemplazo de la unidad"
+      ]
+    },
+    "malware_software": {
+      "nombre": "Malware o software conflictivo",
+      "severidad": "media",
+      "descripcion": "Programas maliciosos o mal instalados consumen recursos o corrompen el sistema.",
+      "acciones": [
+        "Analizar el equipo con un antimalware actualizado en modo seguro",
+        "Revisar y depurar los programas de inicio automático",
+        "Desinstalar el software instalado justo antes de la falla"
+      ]
+    },
+    "driver_incompatible": {
+      "nombre": "Controlador incompatible o actualización defectuosa",
+      "severidad": "media",
+      "descripcion": "Un controlador reciente está provocando inestabilidad del kernel.",
+      "acciones": [
+        "Revertir el controlador a la versión anterior desde el administrador de dispositivos",
+        "Usar restaurar sistema a un punto previo a la actualización",
+        "Descargar el controlador desde el sitio oficial del fabricante"
+      ]
+    },
+    "bateria_cmos": {
+      "nombre": "Batería CMOS agotada",
+      "severidad": "baja",
+      "descripcion": "La pila que mantiene la configuración de la BIOS perdió carga.",
+      "acciones": [
+        "Reemplazar la batería CR2032 de la placa madre",
+        "Reconfigurar fecha, hora y orden de arranque en la BIOS",
+        "Verificar que la configuración persista tras desconectar el equipo"
+      ]
+    },
+    "placa_madre": {
+      "nombre": "Placa madre con falla",
+      "severidad": "critica",
+      "descripcion": "Fallo en el circuito de la placa: VRM, condensadores o chipset.",
+      "acciones": [
+        "Inspeccionar visualmente en busca de condensadores hinchados o quemaduras",
+        "Probar con el mínimo hardware posible: placa, CPU, un módulo de RAM y fuente",
+        "Evaluar costo de reparación frente a reemplazo de la placa"
+      ]
+    },
+    "red_adaptador": {
+      "nombre": "Adaptador de red o controlador de red con falla",
+      "severidad": "baja",
+      "descripcion": "La interfaz de red no establece o no sostiene el enlace.",
+      "acciones": [
+        "Reinstalar el controlador del adaptador de red",
+        "Probar con otro cable de red o adaptador USB-Ethernet",
+        "Verificar que el adaptador aparezca habilitado en la BIOS y en el sistema"
+      ]
+    },
+    "hardware_incompatible": {
+      "nombre": "Hardware nuevo incompatible o mal instalado",
+      "severidad": "media",
+      "descripcion": "El componente agregado no es compatible o no quedó bien conectado.",
+      "acciones": [
+        "Retirar el hardware nuevo y verificar si el equipo arranca sin él",
+        "Confirmar compatibilidad de zócalo, voltaje y versión de BIOS",
+        "Revisar que todos los conectores de alimentación del componente estén puestos"
+      ]
+    }
+  },
+
+  "reglas": [
+    {
+      "id": "R01",
+      "descripcion": "Sin luces, sin ventiladores y sin LED: no llega energía a la placa",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "no_enciende" },
+        { "atributo": "ventiladores", "operador": "es", "valor": "no_giran" },
+        { "atributo": "led_placa", "operador": "es", "valor": "apagado" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "sin_alimentacion" },
+      "cf": 0.95
+    },
+    {
+      "id": "R02",
+      "descripcion": "Hay energía en la placa pero el equipo no arranca: el POST no se completa",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "no_enciende" },
+        { "atributo": "led_placa", "operador": "es", "valor": "encendido" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_post" },
+      "cf": 0.7
+    },
+    {
+      "id": "R03",
+      "descripcion": "Sin alimentación en la placa: la causa más probable es la fuente",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "sin_alimentacion" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "fuente_poder" },
+      "cf": 0.8
+    },
+    {
+      "id": "R04",
+      "descripcion": "Sin alimentación tras un corte eléctrico: fuente quemada por sobretensión",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "sin_alimentacion" },
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "corte_energia" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "fuente_poder" },
+      "cf": 0.85
+    },
+    {
+      "id": "R05",
+      "descripcion": "Sin alimentación: descartar primero lo externo al equipo",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "sin_alimentacion" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "cable_energia" },
+      "cf": 0.55
+    },
+    {
+      "id": "R06",
+      "descripcion": "Enciende sin video con beeps cortos repetidos: código POST de memoria",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_sin_video" },
+        { "atributo": "beeps", "operador": "es", "valor": "beeps_cortos_repetidos" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_memoria" },
+      "cf": 0.9
+    },
+    {
+      "id": "R07",
+      "descripcion": "Un beep largo y dos cortos: código POST de video",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_sin_video" },
+        { "atributo": "beeps", "operador": "es", "valor": "un_largo_dos_cortos" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_video" },
+      "cf": 0.9
+    },
+    {
+      "id": "R08",
+      "descripcion": "Falla de memoria: lo más frecuente y barato es el mal asentamiento",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_memoria" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "ram_mal_asentada" },
+      "cf": 0.75
+    },
+    {
+      "id": "R09",
+      "descripcion": "Falla de memoria tras mover o golpear el equipo: módulos desplazados",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_memoria" },
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "movimiento_golpe" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "ram_mal_asentada" },
+      "cf": 0.85
+    },
+    {
+      "id": "R10",
+      "descripcion": "Falla de memoria: también puede tratarse de un módulo dañado",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_memoria" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "ram_defectuosa" },
+      "cf": 0.6
+    },
+    {
+      "id": "R11",
+      "descripcion": "Falla de video confirmada por síntomas: apunta a la GPU",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_video" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "tarjeta_video" },
+      "cf": 0.8
+    },
+    {
+      "id": "R12",
+      "descripcion": "Enciende sin video y sin beeps: puede ser tan simple como el cable o el monitor",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_sin_video" },
+        { "atributo": "senal_pantalla", "operador": "es", "valor": "sin_senal" },
+        { "atributo": "beeps", "operador": "es", "valor": "sin_beeps" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "cable_monitor" },
+      "cf": 0.5
+    },
+    {
+      "id": "R13",
+      "descripcion": "Enciende sin video y sin beeps: el POST no llegó a ejecutarse",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_sin_video" },
+        { "atributo": "senal_pantalla", "operador": "es", "valor": "sin_senal" },
+        { "atributo": "beeps", "operador": "es", "valor": "sin_beeps" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_post" },
+      "cf": 0.6
+    },
+    {
+      "id": "R14",
+      "descripcion": "Artefactos o franjas de color en pantalla: daño en el subsistema de video",
+      "condiciones": [
+        { "atributo": "senal_pantalla", "operador": "en", "valor": ["imagen_distorsionada", "lineas_colores"] }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_video" },
+      "cf": 0.8
+    },
+    {
+      "id": "R15",
+      "descripcion": "Imagen intermitente: contacto flojo en el cable de video",
+      "condiciones": [
+        { "atributo": "senal_pantalla", "operador": "es", "valor": "parpadeo" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "cable_monitor" },
+      "cf": 0.6
+    },
+    {
+      "id": "R16",
+      "descripcion": "Muy caliente con ventiladores al máximo: sobrecalentamiento confirmado",
+      "condiciones": [
+        { "atributo": "temperatura", "operador": "es", "valor": "muy_caliente" },
+        { "atributo": "ventiladores", "operador": "es", "valor": "giran_alta_velocidad" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "sobrecalentamiento" },
+      "cf": 0.9
+    },
+    {
+      "id": "R17",
+      "descripcion": "Muy caliente con un ventilador detenido: refrigeración comprometida",
+      "condiciones": [
+        { "atributo": "temperatura", "operador": "es", "valor": "muy_caliente" },
+        { "atributo": "ventiladores", "operador": "es", "valor": "uno_no_gira" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "sobrecalentamiento" },
+      "cf": 0.85
+    },
+    {
+      "id": "R18",
+      "descripcion": "Chirrido y ventilador detenido: rodamiento vencido",
+      "condiciones": [
+        { "atributo": "ruidos", "operador": "es", "valor": "chirrido" },
+        { "atributo": "ventiladores", "operador": "en", "valor": ["uno_no_gira", "giran_alta_velocidad"] }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "ventilador_danado" },
+      "cf": 0.85
+    },
+    {
+      "id": "R19",
+      "descripcion": "Sobrecalentamiento: causa típica es polvo y pasta térmica degradada",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "sobrecalentamiento" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "disipacion_polvo" },
+      "cf": 0.8
+    },
+    {
+      "id": "R20",
+      "descripcion": "Sobrecalentamiento con apagado automático: protección térmica actuando",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "sobrecalentamiento" },
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_y_apaga" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "disipacion_polvo" },
+      "cf": 0.9
+    },
+    {
+      "id": "R21",
+      "descripcion": "Se apaga solo con temperatura normal: el problema no es térmico sino eléctrico",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_y_apaga" },
+        { "atributo": "temperatura", "operador": "es", "valor": "normal" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "inestabilidad_energia" },
+      "cf": 0.75
+    },
+    {
+      "id": "R22",
+      "descripcion": "Suministro interno inestable: la fuente no sostiene la carga",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "inestabilidad_energia" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "fuente_poder" },
+      "cf": 0.7
+    },
+    {
+      "id": "R23",
+      "descripcion": "Bucle de reinicio con pantalla azul: sistema operativo comprometido",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "reinicia_bucle" },
+        { "atributo": "sintomas_so", "operador": "es", "valor": "pantalla_azul" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_software" },
+      "cf": 0.7
+    },
+    {
+      "id": "R24",
+      "descripcion": "Bucle de reinicio: hipótesis secundaria de alimentación inestable",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "reinicia_bucle" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "inestabilidad_energia" },
+      "cf": 0.4
+    },
+    {
+      "id": "R25",
+      "descripcion": "No encuentra dispositivo de arranque: el almacenamiento no responde",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "error_boot_device" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_almacenamiento" },
+      "cf": 0.85
+    },
+    {
+      "id": "R26",
+      "descripcion": "Clics metálicos repetitivos: el clásico click of death del disco mecánico",
+      "condiciones": [
+        { "atributo": "ruidos", "operador": "es", "valor": "clic_repetitivo" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_almacenamiento" },
+      "cf": 0.9
+    },
+    {
+      "id": "R27",
+      "descripcion": "Falla de almacenamiento con clics: daño mecánico, no lógico",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_almacenamiento" },
+        { "atributo": "ruidos", "operador": "es", "valor": "clic_repetitivo" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "disco_mecanico" },
+      "cf": 0.9
+    },
+    {
+      "id": "R28",
+      "descripcion": "Falla de almacenamiento: hipótesis de sectores defectuosos",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_almacenamiento" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "disco_sectores" },
+      "cf": 0.7
+    },
+    {
+      "id": "R29",
+      "descripcion": "Lentitud extrema junto a archivos corruptos: degradación de la unidad",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "lentitud_extrema" },
+        { "atributo": "sintomas_so", "operador": "es", "valor": "archivos_corruptos" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_almacenamiento" },
+      "cf": 0.7
+    },
+    {
+      "id": "R30",
+      "descripcion": "Lentitud extrema tras instalar software nuevo: consumo anómalo de recursos",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "lentitud_extrema" },
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "software_nuevo" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "malware_software" },
+      "cf": 0.8
+    },
+    {
+      "id": "R31",
+      "descripcion": "Pantalla azul tras instalar hardware: controlador o compatibilidad",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "pantalla_azul" },
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "hardware_nuevo" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "driver_incompatible" },
+      "cf": 0.8
+    },
+    {
+      "id": "R32",
+      "descripcion": "Pantalla azul tras actualizar el sistema: regresión de controlador",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "pantalla_azul" },
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "actualizacion_so" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "driver_incompatible" },
+      "cf": 0.75
+    },
+    {
+      "id": "R33",
+      "descripcion": "Pantalla azul sin cambios previos: sospecha de memoria inestable",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "pantalla_azul" },
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "ninguno" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "falla_memoria" },
+      "cf": 0.6
+    },
+    {
+      "id": "R34",
+      "descripcion": "Congelamientos con equipo muy caliente: throttling térmico",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "congelamientos" },
+        { "atributo": "temperatura", "operador": "es", "valor": "muy_caliente" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "sobrecalentamiento" },
+      "cf": 0.75
+    },
+    {
+      "id": "R35",
+      "descripcion": "La hora se reinicia al apagar: la pila de la BIOS no retiene",
+      "condiciones": [
+        { "atributo": "hora_bios", "operador": "es", "valor": "se_reinicia" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "bateria_cmos" },
+      "cf": 0.9
+    },
+    {
+      "id": "R36",
+      "descripcion": "POST fallido junto a pérdida de configuración: falla en la placa",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_post" },
+        { "atributo": "hora_bios", "operador": "es", "valor": "se_reinicia" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "placa_madre" },
+      "cf": 0.6
+    },
+    {
+      "id": "R37",
+      "descripcion": "POST fallido con zumbido eléctrico: fuente entregando voltajes fuera de rango",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_post" },
+        { "atributo": "ruidos", "operador": "es", "valor": "zumbido_fuente" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "fuente_poder" },
+      "cf": 0.75
+    },
+    {
+      "id": "R38",
+      "descripcion": "Ventiladores detenidos con LED encendido: la placa no habilita el arranque",
+      "condiciones": [
+        { "atributo": "ventiladores", "operador": "es", "valor": "no_giran" },
+        { "atributo": "led_placa", "operador": "es", "valor": "encendido" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "placa_madre" },
+      "cf": 0.55
+    },
+    {
+      "id": "R39",
+      "descripcion": "Sin conexión con el equipo funcionando: problema del adaptador de red",
+      "condiciones": [
+        { "atributo": "red", "operador": "es", "valor": "sin_conexion" },
+        { "atributo": "arranque", "operador": "es", "valor": "arranca_normal" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "red_adaptador" },
+      "cf": 0.7
+    },
+    {
+      "id": "R40",
+      "descripcion": "Conexión intermitente: enlace inestable del adaptador",
+      "condiciones": [
+        { "atributo": "red", "operador": "es", "valor": "intermitente" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "red_adaptador" },
+      "cf": 0.55
+    },
+    {
+      "id": "R41",
+      "descripcion": "Apagones aleatorios con temperatura alta: corte por protección térmica",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "apagones_aleatorios" },
+        { "atributo": "temperatura", "operador": "es", "valor": "muy_caliente" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "sobrecalentamiento" },
+      "cf": 0.8
+    },
+    {
+      "id": "R42",
+      "descripcion": "Apagones aleatorios sin calor: caída de voltaje bajo carga",
+      "condiciones": [
+        { "atributo": "sintomas_so", "operador": "es", "valor": "apagones_aleatorios" },
+        { "atributo": "temperatura", "operador": "es", "valor": "normal" }
+      ],
+      "conclusion": { "tipo": "hecho", "atributo": "sintoma", "valor": "inestabilidad_energia" },
+      "cf": 0.7
+    },
+    {
+      "id": "R43",
+      "descripcion": "No arranca justo después de una limpieza interna: algo quedó mal conectado",
+      "condiciones": [
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "limpieza_interna" },
+        { "atributo": "arranque", "operador": "es", "valor": "enciende_sin_video" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "ram_mal_asentada" },
+      "cf": 0.75
+    },
+    {
+      "id": "R44",
+      "descripcion": "Dejó de encender tras instalar hardware nuevo",
+      "condiciones": [
+        { "atributo": "cambio_reciente", "operador": "es", "valor": "hardware_nuevo" },
+        { "atributo": "arranque", "operador": "en", "valor": ["no_enciende", "enciende_sin_video"] }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "hardware_incompatible" },
+      "cf": 0.7
+    },
+    {
+      "id": "R45",
+      "descripcion": "Falla de software confirmada: sistema o programas corrompidos",
+      "condiciones": [
+        { "atributo": "sintoma", "operador": "es", "valor": "falla_software" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "malware_software" },
+      "cf": 0.6
+    },
+    {
+      "id": "R46",
+      "descripcion": "Evidencia en contra: si el equipo arranca normalmente, la fuente no está muerta",
+      "condiciones": [
+        { "atributo": "arranque", "operador": "es", "valor": "arranca_normal" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "fuente_poder" },
+      "cf": -0.7
+    },
+    {
+      "id": "R47",
+      "descripcion": "Evidencia en contra: si el POST es correcto, la RAM está haciendo contacto",
+      "condiciones": [
+        { "atributo": "beeps", "operador": "es", "valor": "un_beep_corto" },
+        { "atributo": "arranque", "operador": "es", "valor": "arranca_normal" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "ram_mal_asentada" },
+      "cf": -0.8
+    },
+    {
+      "id": "R48",
+      "descripcion": "Evidencia en contra: con imagen normal el subsistema de video está operativo",
+      "condiciones": [
+        { "atributo": "senal_pantalla", "operador": "es", "valor": "imagen_normal" }
+      ],
+      "conclusion": { "tipo": "diagnostico", "atributo": "falla", "valor": "cable_monitor" },
+      "cf": -0.8
+    }
+  ]
+}
